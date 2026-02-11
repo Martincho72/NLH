@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="es">
+
+<head>
+    <meta charset="utf-8">
+    <title>Magic Juanito Preflop Open Trainer 😎</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <style>
+        body {
+            font-family: system-ui, Arial, sans-serif;
+            background: #0f1115;
+            color: #f2f2f2;
+            max-width: 900px;
+            margin: auto;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 5px;
+        }
+
+        .muted {
+            color: #aaa;
+        }
+
+        .box {
+            background: #171a21;
+            border-radius: 14px;
+            padding: 16px;
+            margin: 14px 0;
+        }
+
+        select,
+        button {
+            background: #0f1115;
+            color: #f2f2f2;
+            border: 1px solid #333;
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: 14px;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        button.primary {
+            border-color: #fff;
+            font-weight: 600;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .hand {
+            font-size: 46px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            margin: 10px 0;
+        }
+
+        .ok {
+            color: #2ecc71;
+            font-weight: 700;
+        }
+
+        .bad {
+            color: #e74c3c;
+            font-weight: 700;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Magic Juanito Preflop Open Trainer 😎</h1>
+    <p class="muted">Entrena OPEN / FOLD por posición</p>
+
+    <div class="box">
+        <div class="row">
+            <label>Posición</label>
+            <select id="pos">
+                <option>UTG</option>
+                <option>MP</option>
+                <option>CO</option>
+                <option selected>BTN</option>
+                <option>SB</option>
+            </select>
+
+            <label>Modo</label>
+            <select id="mode">
+                <option value="fixed">Solo esta posición</option>
+                <option value="random">Posición aleatoria</option>
+            </select>
+
+            <button id="newHand" class="primary">Nueva mano</button>
+            <button id="reset">Reset stats</button>
+        </div>
+    </div>
+
+    <div class="box">
+        <div id="question" class="muted">Pulsa “Nueva mano”</div>
+        <div id="hand" class="hand">—</div>
+
+        <div class="row">
+            <button id="openBtn" class="primary">OPEN</button>
+            <button id="foldBtn">FOLD</button>
+        </div>
+
+        <div id="result" style="margin-top:10px"></div>
+    </div>
+
+    <div class="box">
+        <h3>Stats</h3>
+        <p>Total: <b id="stTotal">0</b></p>
+        <p>Aciertos: <b id="stOk">0</b></p>
+        <p>Accuracy: <b id="stAcc">0%</b></p>
+        <div id="byPos"></div>
+    </div>
+
+    <script>
+        /* =========================
+           RANGOS (NO TOCAR LÓGICA)
+           ========================= */
+
+        const HAND_POSITIONS = {
+            "AA": ["UTG", "MP", "CO", "BTN", "SB"],
+            "AKs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "AQs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "AJs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "ATs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A9s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A8s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A7s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A6s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A5s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A4s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A3s": ["UTG", "MP", "CO", "BTN", "SB"],
+            "A2s": ["UTG", "MP", "CO", "BTN", "SB"],
+
+            "AKo": ["UTG", "MP", "CO", "BTN", "SB"],
+            "AQo": ["UTG", "MP", "CO", "BTN", "SB"],
+            "AJo": ["UTG", "MP", "CO", "BTN", "SB"],
+            "ATo": ["CO", "BTN", "SB"],
+            "A9o": ["CO", "BTN", "SB"],
+            "A8o": ["BTN", "SB"],
+            "A7o": ["BTN", "SB"],
+            "A6o": ["BTN", "SB"],
+            "A5o": ["BTN", "SB"],
+            "A4o": ["BTN", "SB"],
+            "A3o": ["BTN", "SB"],
+            "A2o": ["BTN", "SB"],
+
+            "KK": ["UTG", "MP", "CO", "BTN", "SB"],
+            "QQ": ["UTG", "MP", "CO", "BTN", "SB"],
+            "JJ": ["UTG", "MP", "CO", "BTN", "SB"],
+            "TT": ["UTG", "MP", "CO", "BTN", "SB"],
+            "99": ["UTG", "MP", "CO", "BTN", "SB"],
+            "88": ["UTG", "MP", "CO", "BTN", "SB"],
+            "77": ["UTG", "MP", "CO", "BTN", "SB"],
+            "66": ["UTG", "MP", "CO", "BTN", "SB"],
+            "55": ["MP", "CO", "BTN", "SB"],
+            "44": ["CO", "BTN", "SB"],
+            "33": ["CO", "BTN", "SB"],
+            "22": ["CO", "BTN", "SB"],
+
+            "KQs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "KJs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "KTs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "K9s": ["CO", "BTN", "SB"],
+            "K8s": ["CO", "BTN", "SB"],
+            "K7s": ["BTN", "SB"],
+            "K6s": ["BTN", "SB"],
+            "K5s": ["BTN", "SB"],
+            "K4s": ["BTN", "SB"],
+            "K3s": ["BTN", "SB"],
+            "K2s": ["BTN", "SB"],
+
+            "QJs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "QTs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "Q9s": ["CO", "BTN", "SB"],
+            "Q8s": ["CO", "BTN", "SB"],
+            "Q7s": ["BTN", "SB"],
+            "Q6s": ["BTN", "SB"],
+            "Q5s": ["BTN", "SB"],
+            "Q4s": ["BTN", "SB"],
+            "Q3s": ["BTN", "SB"],
+            "Q2s": ["BTN", "SB"],
+
+            "JTs": ["UTG", "MP", "CO", "BTN", "SB"],
+            "J9s": ["CO", "BTN", "SB"],
+            "J8s": ["CO", "BTN", "SB"],
+            "J7s": ["BTN", "SB"],
+            "J6s": ["SB"],
+            "J5s": ["SB"],
+            "J4s": ["SB"],
+            "J3s": ["SB"],
+            "J2s": ["SB"],
+
+            "T9s": ["MP", "CO", "BTN", "SB"],
+            "T8s": ["CO", "BTN", "SB"],
+            "T7s": ["BTN", "SB"],
+            "T6s": ["SB"],
+
+            "98s": ["MP", "CO", "BTN", "SB"],
+            "97s": ["CO", "BTN", "SB"],
+            "96s": ["SB"],
+
+            "87s": ["CO", "BTN", "SB"],
+            "86s": ["BTN", "SB"],
+            "85s": ["SB"],
+
+            "76s": ["CO", "BTN", "SB"],
+            "75s": ["BTN", "SB"],
+            "74s": ["SB"],
+
+            "65s": ["BTN", "SB"],
+            "64s": ["BTN", "SB"],
+            "63s": ["SB"],
+            "54s": ["CO", "BTN", "SB"],
+            "53s": ["SB"],
+            "43s": ["SB"],
+            "42s": ["SB"],
+            "32s": ["SB"],
+
+            "KQo": ["UTG", "MP", "CO", "BTN", "SB"],
+            "KJo": ["MP", "CO", "BTN", "SB"],
+            "KTo": ["CO", "BTN", "SB"],
+            "K9o": ["BTN", "SB"],
+            "K8o": ["SB"],
+            "K7o": ["SB"],
+
+            "QJo": ["MP", "CO", "BTN", "SB"],
+            "QTo": ["CO", "BTN", "SB"],
+            "Q9o": ["BTN", "SB"],
+            "Q8o": ["SB"],
+
+            "JTo": ["CO", "BTN", "SB"],
+            "J9o": ["BTN", "SB"],
+            "J8o": ["SB"],
+
+            "T9o": ["BTN", "SB"],
+            "T8o": ["SB"],
+
+            "98o": ["BTN", "SB"],
+            "97o": ["SB"],
+            "87o": ["BTN", "SB"],
+            "76o": ["BTN", "SB"],
+            "65o": ["SB"],
+            "54o": ["SB"]
+        };
+
+        const POSITIONS = ["UTG", "MP", "CO", "BTN", "SB"];
+        const RANKS = ["A", "K", "Q", "J", "T", "9", "8", "7", "6", "5", "4", "3", "2"];
+
+        const el = id => document.getElementById(id);
+
+        let current = { pos: null, hand: null, shouldOpen: false };
+        let mustRetry = false; // 🔒 bloquea avanzar si fallas
+
+        let stats = JSON.parse(localStorage.getItem("preflopStatsV2")) || {
+            total: 0,
+            ok: 0,
+            byPos: { UTG: { t: 0, o: 0 }, MP: { t: 0, o: 0 }, CO: { t: 0, o: 0 }, BTN: { t: 0, o: 0 }, SB: { t: 0, o: 0 } }
+        };
+
+        function saveStats() {
+            localStorage.setItem("preflopStatsV2", JSON.stringify(stats));
+        }
+
+        function random(arr) {
+            return arr[Math.floor(Math.random() * arr.length)];
+        }
+
+        function randomHand() {
+            const r1 = random(RANKS);
+            const r2 = random(RANKS);
+
+            if (r1 === r2) return r1 + r2;
+
+            const hi = RANKS.indexOf(r1) < RANKS.indexOf(r2) ? r1 : r2;
+            const lo = hi === r1 ? r2 : r1;
+
+            return hi + lo + (Math.random() < 0.5 ? "s" : "o");
+        }
+
+        function canOpen(hand, pos) {
+            return HAND_POSITIONS[hand]?.includes(pos) ?? false;
+        }
+
+        function newQuestion() {
+            if (mustRetry) return; // ⛔ no puedes avanzar si fallaste
+
+            current.pos = el("mode").value === "random"
+                ? random(POSITIONS)
+                : el("pos").value;
+
+            current.hand = randomHand();
+            current.shouldOpen = canOpen(current.hand, current.pos);
+
+            el("question").textContent = `Posición: ${current.pos} — ¿Abres?`;
+            el("hand").textContent = current.hand;
+            el("result").innerHTML = "";
+        }
+
+        function answer(open) {
+            if (!current.hand) return;
+
+            const correct = open === current.shouldOpen;
+
+            stats.total++;
+            stats.byPos[current.pos].t++;
+
+            if (correct) {
+                stats.ok++;
+                stats.byPos[current.pos].o++;
+                mustRetry = false;
+
+                saveStats();
+                renderStats();
+
+                el("result").innerHTML = `<div class="ok">✅ Correcto</div>`;
+
+                setTimeout(() => {
+                    newQuestion();
+                }, 350);
+
+            } else {
+                mustRetry = true;
+
+                saveStats();
+                renderStats();
+
+                el("result").innerHTML = `
+      <div class="bad">❌ Incorrecto</div>
+      <div class="muted">Inténtalo otra vez</div>
+    `;
+            }
+        }
+
+        function renderStats() {
+            el("stTotal").textContent = stats.total;
+            el("stOk").textContent = stats.ok;
+            el("stAcc").textContent =
+                stats.total ? Math.round(stats.ok / stats.total * 100) + "%" : "0%";
+
+            let html = "<ul>";
+            for (const p of POSITIONS) {
+                const d = stats.byPos[p];
+                const acc = d.t ? Math.round(d.o / d.t * 100) : 0;
+                html += `<li><b>${p}</b>: ${acc}% (${d.o}/${d.t})</li>`;
+            }
+            html += "</ul>";
+            el("byPos").innerHTML = html;
+        }
+
+        el("newHand").onclick = newQuestion;
+        el("openBtn").onclick = () => answer(true);
+        el("foldBtn").onclick = () => answer(false);
+
+        el("reset").onclick = () => {
+            localStorage.removeItem("preflopStatsV2");
+            mustRetry = false;
+            stats = {
+                total: 0, ok: 0,
+                byPos: { UTG: { t: 0, o: 0 }, MP: { t: 0, o: 0 }, CO: { t: 0, o: 0 }, BTN: { t: 0, o: 0 }, SB: { t: 0, o: 0 } }
+            };
+            renderStats();
+            el("hand").textContent = "—";
+            el("question").textContent = "Pulsa “Nueva mano”";
+            el("result").innerHTML = "";
+        };
+
+        renderStats();
+    </script>
+
+</body>
+
+</html>
