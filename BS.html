@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Magic Juanito Board Simulator 😎</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #0b6623;
+            color: white;
+            text-align: center;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            margin-bottom: 20px;
+        }
+
+        .buttons {
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 10px 15px;
+            margin: 5px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            background: #222;
+            color: white;
+            transition: 0.2s;
+        }
+
+        button:hover {
+            background: #444;
+        }
+
+        .board {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .card {
+            width: 80px;
+            height: 120px;
+            background: #1a1a1a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            border-radius: 6px;
+        }
+
+        .card img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Magic Juanito Board Simulator 😎</h1>
+
+    <div class="buttons">
+        <button onclick="generateFlop()">Generar Flop</button>
+        <button onclick="generateTurn()">Tirar Turn</button>
+        <button onclick="generateRiver()">Tirar River</button>
+    </div>
+
+    <div class="board">
+        <div class="card" id="c1"></div>
+        <div class="card" id="c2"></div>
+        <div class="card" id="c3"></div>
+        <div class="card" id="c4"></div>
+        <div class="card" id="c5"></div>
+    </div>
+
+    <script>
+        const suits = ['H', 'D', 'C', 'S'];
+        const values = ['2', '3', '4', '5', '6', '7', '8', '9', 'T', 'J', 'Q', 'K', 'A'];
+
+        let deck = [];
+        let board = [];
+
+        function createDeck() {
+            deck = [];
+            suits.forEach(s => {
+                values.forEach(v => {
+                    deck.push(v + s);
+                });
+            });
+        }
+
+        function drawCard() {
+            const index = Math.floor(Math.random() * deck.length);
+            return deck.splice(index, 1)[0];
+        }
+
+        function cardToImage(card) {
+            let value = card[0];
+            let suit = card[1];
+
+            // Convertir T → 10
+            if (value === 'T') value = '0';
+
+            return `https://deckofcardsapi.com/static/img/${value}${suit}.png`;
+        }
+
+        function renderBoard() {
+            for (let i = 0; i < 5; i++) {
+                const el = document.getElementById('c' + (i + 1));
+                if (board[i]) {
+                    el.innerHTML = `<img src="${cardToImage(board[i])}">`;
+                } else {
+                    el.innerHTML = '';
+                }
+            }
+        }
+
+        function generateFlop() {
+            createDeck();
+            board = [];
+            board.push(drawCard(), drawCard(), drawCard());
+            renderBoard();
+        }
+
+        function generateTurn() {
+            if (board.length === 3) {
+                board.push(drawCard());
+                renderBoard();
+            }
+        }
+
+        function generateRiver() {
+            if (board.length === 4) {
+                board.push(drawCard());
+                renderBoard();
+            }
+        }
+    </script>
+
+</body>
+
+</html>
